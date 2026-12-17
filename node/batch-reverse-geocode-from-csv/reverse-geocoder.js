@@ -326,14 +326,15 @@ async function outputResults(results, outputFormat, outputFile) {
  * Main reverse geocoding function
  */
 async function reverseGeocodeCoordinates(options) {
-  const { 
-    inputFile, 
-    outputFile, 
-    apiKey, 
-    rateLimit, 
-    outputFormat,
-    retryFailedRequests,
-    maxRetries 
+  // Options that are not set fall back to DEFAULT_CONFIG, as in the CLI
+  const {
+    inputFile,
+    outputFile,
+    apiKey = process.env.GEOAPIFY_API_KEY,
+    rateLimit = DEFAULT_CONFIG.rateLimit,
+    outputFormat = DEFAULT_CONFIG.outputFormat,
+    retryFailedRequests = DEFAULT_CONFIG.retryFailedRequests,
+    maxRetries = DEFAULT_CONFIG.maxRetries
   } = options;
 
   try {
@@ -342,7 +343,7 @@ async function reverseGeocodeCoordinates(options) {
     
     if (rows.length === 0) {
       log('warning', 'No rows found in CSV file');
-      return;
+      return [];
     }
 
     // Process coordinates from CSV rows
@@ -391,13 +392,13 @@ function setupCLI() {
     .name('reverse-geocoder')
     .description('Reverse geocode coordinates from CSV files using Geoapify API')
     .version('1.0.0')
-    .requiredOption('-k, --api-key <key>', 'Geoapify API key')
+    .requiredOption('-k, --api-key <key>', 'Geoapify API key (default: the GEOAPIFY_API_KEY environment variable)', process.env.GEOAPIFY_API_KEY)
     .requiredOption('-i, --input <file>', 'Input CSV file path')
     .option('-o, --output <file>', 'Output file path (optional)')
-    .option('-r, --rate-limit <number>', 'Requests per second', parseInt, DEFAULT_CONFIG.rateLimit)
+    .option('-r, --rate-limit <number>', 'Requests per second', parseFloat, DEFAULT_CONFIG.rateLimit)
     .option('-f, --output-format <format>', 'Output format: json, ndjson, console', DEFAULT_CONFIG.outputFormat)
     .option('--no-retry', 'Disable retry for failed requests')
-    .option('--max-retries <number>', 'Maximum retry attempts', parseInt, DEFAULT_CONFIG.maxRetries)
+    .option('--max-retries <number>', 'Maximum retry attempts', (value) => parseInt(value, 10), DEFAULT_CONFIG.maxRetries)
     .action(async (options) => {
       try {
         // Validate input file exists
